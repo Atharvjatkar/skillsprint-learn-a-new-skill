@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkillSprint — Interactive Learning Studio</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-wrap">
+        <div class="brand-mark" aria-hidden="true">⚡</div>
+        <div>
+          <div class="brand-row">
+            <h1 class="brand-title">SkillSprint</h1>
+            <span class="track-pill">Track 4 • Learn a New Skill</span>
+          </div>
+          <p class="brand-subtitle">Daily micro-lessons, 15-minute drills &amp; Socratic mastery</p>
+        </div>
+      </div>
+
+      <div class="hud-wrap">
+        <div class="xp-card" aria-label="XP and level progress">
+          <div class="xp-meta">
+            <span id="hud-level" class="level-badge">Lv. 1</span>
+            <span id="hud-xp-text" class="xp-text">0 / 150 XP</span>
+          </div>
+          <div class="progress-track">
+            <div id="hud-xp-bar" class="progress-fill xp-fill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="stat-pill" title="Active practice streak">
+          <span class="stat-label">Streak</span>
+          <strong id="hud-streak">1d</strong>
+        </div>
+
+        <div class="stat-pill" title="Completed 15-minute drills">
+          <span class="stat-label">Drills</span>
+          <strong id="hud-drills">0</strong>
+        </div>
+
+        <div id="tutor-mode-badge" class="mode-pill">Built-in Socratic</div>
+        <button id="btn-reset" class="btn btn-ghost btn-sm" type="button" title="Reset progress">Reset</button>
+      </div>
+    </header>
+
+    <main class="studio-grid">
+      <!-- Left Rail: Skill Paths -->
+      <aside class="panel rail-left" aria-label="Skill Paths">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Skill Paths</h2>
+            <p class="panel-sub">Pick a track or craft your own</p>
+          </div>
+          <button id="btn-open-modal" class="btn btn-primary btn-sm" type="button">+ New</button>
+        </div>
+        <div id="skills-list" class="skills-list"></div>
+      </aside>
+
+      <!-- Center: Active Learning Studio -->
+      <section class="panel workspace" aria-label="Learning Workspace">
+        <div id="skill-hero" class="skill-hero">
+          <div class="hero-top">
+            <div>
+              <div class="hero-badges">
+                <span id="active-category" class="chip">Category</span>
+                <span id="active-difficulty" class="chip chip-muted">Beginner</span>
+                <span id="active-daily" class="chip chip-muted">15m / day</span>
+              </div>
+              <h2 id="active-skill-title" class="hero-title">Loading skill...</h2>
+              <p id="active-skill-goal" class="hero-goal"></p>
+            </div>
+            <div class="mastery-box">
+              <span class="mastery-label">Skill Mastery</span>
+              <strong id="active-mastery" class="mastery-value">0%</strong>
+            </div>
+          </div>
+
+          <div id="lesson-stepper" class="lesson-stepper" role="tablist" aria-label="Lessons"></div>
+        </div>
+
+        <div class="workspace-tabs" role="tablist" aria-label="Study Mode">
+          <button class="tab-btn active" data-tab="lesson" type="button">1. Micro-Lesson</button>
+          <button class="tab-btn" data-tab="drill" type="button">2. 15-Min Drill</button>
+          <button class="tab-btn" data-tab="quiz" type="button">3. Mastery Check</button>
+        </div>
+
+        <!-- Tab 1: Micro-Lesson -->
+        <div id="tab-lesson" class="tab-panel active">
+          <div class="lesson-card">
+            <div class="lesson-head">
+              <div>
+                <span id="lesson-badge" class="chip">Lesson 1</span>
+                <h3 id="lesson-title" class="lesson-title"></h3>
+              </div>
+              <span id="lesson-duration" class="duration-tag">5 min read</span>
+            </div>
+            <p id="lesson-summary" class="lesson-summary"></p>
+
+            <div class="concept-block">
+              <h4>Core Concept</h4>
+              <p id="lesson-concept"></p>
+            </div>
+
+            <div class="example-block">
+              <div class="example-head">
+                <h4 id="lesson-example-title">Example</h4>
+                <button id="btn-copy-example" class="btn btn-ghost btn-xs" type="button">Copy</button>
+              </div>
+              <pre id="lesson-example-code" class="code-box"></pre>
+            </div>
+
+            <div class="takeaways-block">
+              <h4>Key Takeaways</h4>
+              <ul id="lesson-takeaways" class="takeaway-list"></ul>
+            </div>
+
+            <div class="lesson-actions">
+              <button id="btn-go-drill" class="btn btn-primary" type="button">Start 15-Min Practice Drill →</button>
+              <button id="btn-go-quiz" class="btn btn-secondary" type="button">Jump to Mastery Check</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: 15-Minute Practice Drill -->
+        <div id="tab-drill" class="tab-panel">
+          <div class="drill-grid">
+            <div class="timer-card">
+              <div class="timer-top">
+                <span class="chip">Practice Sprint</span>
+                <label class="demo-toggle">
+                  <input id="toggle-demo-timer" type="checkbox" />
+                  <span>1-min demo timer</span>
+                </label>
+              </div>
+              <div id="timer-display" class="timer-display">15:00</div>
+              <p id="drill-objective" class="drill-objective"></p>
+              <div class="timer-controls">
+                <button id="btn-timer-start" class="btn btn-primary" type="button">Start Sprint</button>
+                <button id="btn-timer-pause" class="btn btn-secondary" type="button" disabled>Pause</button>
+                <button id="btn-timer-reset" class="btn btn-ghost" type="button">Reset</button>
+              </div>
+            </div>
+
+            <div class="drill-form-card">
+              <h3 id="drill-title" class="drill-title">Practice Checklist</h3>
+              <div id="drill-steps" class="drill-steps"></div>
+
+              <label for="drill-notes" id="drill-prompt-label" class="field-label">Practice Notes</label>
+              <textarea
+                id="drill-notes"
+                class="textarea"
+                rows="4"
+                placeholder="Write your practice snippet, translation, or reflection (15+ chars earns +50 XP!)..."
+              ></textarea>
+
+              <div class="confidence-row">
+                <span class="field-label">Confidence:</span>
+                <div id="confidence-buttons" class="confidence-pills">
+                  <button type="button" class="conf-btn" data-val="1">1</button>
+                  <button type="button" class="conf-btn" data-val="2">2</button>
+                  <button type="button" class="conf-btn" data-val="3">3</button>
+                  <button type="button" class="conf-btn active" data-val="4">4</button>
+                  <button type="button" class="conf-btn" data-val="5">5</button>
+                </div>
+                <button id="btn-complete-drill" class="btn btn-success" type="button">Complete &amp; Log Drill (+XP)</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="recent-drills-card">
+            <h4>Recent Practice Logs</h4>
+            <div id="recent-drills-list" class="recent-drills-list"></div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Interactive Quiz & Evaluation -->
+        <div id="tab-quiz" class="tab-panel">
+          <div class="quiz-head">
+            <div>
+              <h3 class="quiz-title">Mastery Check</h3>
+              <p class="quiz-sub">Score 60%+ to complete the lesson. Score 80%+ for a +25 XP mastery bonus.</p>
+            </div>
+            <span id="quiz-best-badge" class="chip chip-muted">Best: 0%</span>
+          </div>
+
+          <form id="quiz-form" class="quiz-form"></form>
+
+          <div class="quiz-footer">
+            <button id="btn-submit-quiz" class="btn btn-primary" type="button">Evaluate Answers</button>
+          </div>
+
+          <div id="quiz-results" class="quiz-results hidden"></div>
+        </div>
+      </section>
+
+      <!-- Right Rail: Socratic Tutor -->
+      <aside class="panel rail-right" aria-label="Socratic Tutor">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Socratic Tutor</h2>
+            <p id="tutor-context-label" class="panel-sub">Guided hints, never spoilers</p>
+          </div>
+        </div>
+
+        <div class="quick-prompts">
+          <button class="prompt-chip" data-prompt="Give me a hint for this lesson without spoiling the quiz." type="button">Give me a hint</button>
+          <button class="prompt-chip" data-prompt="Why does this concept matter in practice?" type="button">Why it matters</button>
+          <button class="prompt-chip" data-prompt="Walk me through a tiny example step-by-step." type="button">Tiny example</button>
+        </div>
+
+        <div id="tutor-thread" class="tutor-thread"></div>
+
+        <form id="tutor-form" class="tutor-form">
+          <textarea
+            id="tutor-attempt"
+            class="textarea textarea-sm"
+            rows="2"
+            placeholder="Optional: paste your attempt or guess..."
+          ></textarea>
+          <div class="tutor-input-row">
+            <input
+              id="tutor-question"
+              class="input"
+              type="text"
+              placeholder="Ask the tutor a question..."
+              required
+            />
+            <button class="btn btn-primary" type="submit">Ask</button>
+          </div>
+        </form>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Custom Skill Modal -->
+  <div id="skill-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="modal-title">Create Custom Skill Sprint</h2>
+        <button id="btn-close-modal" class="btn btn-ghost btn-sm" type="button" aria-label="Close">✕</button>
+      </div>
+      <form id="create-skill-form" class="modal-form">
+        <label class="field-label" for="new-skill-title">Skill Name *</label>
+        <input id="new-skill-title" class="input" type="text" placeholder="e.g., SQL Joins, Guitar Fingerpicking, Public Speaking" required />
+
+        <div class="form-row-2">
+          <div>
+            <label class="field-label" for="new-skill-category">Category</label>
+            <select id="new-skill-category" class="input">
+              <option value="Programming">Programming</option>
+              <option value="Languages">Languages</option>
+              <option value="Design">Design</option>
+              <option value="Data & AI">Data &amp; AI</option>
+              <option value="Communication">Communication</option>
+              <option value="Creative">Creative</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="new-skill-difficulty">Level</label>
+            <select id="new-skill-difficulty" class="input">
+              <option value="Beginner">Beginner</option>
+              <option value="Intermediate">Intermediate</option>
+              <option value="Advanced">Advanced</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="field-label" for="new-skill-minutes">Daily Practice Target (minutes)</label>
+        <input id="new-skill-minutes" class="input" type="number" min="5" max="60" value="15" />
+
+        <label class="field-label" for="new-skill-goal">Learning Goal</label>
+        <textarea id="new-skill-goal" class="textarea" rows="3" placeholder="What do you want to be able to do after 3 focused sprints?"></textarea>
+
+        <div class="modal-actions">
+          <button id="btn-cancel-modal" class="btn btn-ghost" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Generate 3-Lesson Sprint (+10 XP)</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

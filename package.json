@@ -1,0 +1,14 @@
+{
+  "name": "skillsprint",
+  "version": "1.0.0",
+  "description": "SkillSprint - Track 4 (Learn a New Skill): Interactive micro-lesson studio, 15-minute practice drill timer, mastery quiz engine, and Socratic tutor.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "license": "MIT"
+}
