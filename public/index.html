@@ -95,7 +95,18 @@
                 <span id="lesson-badge" class="chip">Lesson 1</span>
                 <h3 id="lesson-title" class="lesson-title"></h3>
               </div>
-              <span id="lesson-duration" class="duration-tag">5 min read</span>
+              <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+                <select id="lesson-lang-select" class="input" style="width:auto;padding:0.25rem 0.5rem;font-size:0.8rem;">
+                  <option value="en-IN">English</option>
+                  <option value="hi-IN">Hindi</option>
+                  <option value="ta-IN">Tamil</option>
+                  <option value="te-IN">Telugu</option>
+                  <option value="bn-IN">Bengali</option>
+                  <option value="mr-IN">Marathi</option>
+                </select>
+                <button id="btn-listen-lesson" class="btn btn-secondary btn-xs" type="button">Listen (Bulbul v4)</button>
+                <span id="lesson-duration" class="duration-tag">5 min read</span>
+              </div>
             </div>
             <p id="lesson-summary" class="lesson-summary"></p>
 
@@ -285,5 +296,6 @@
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="/app.js"></script>
+  <script src="/sarvam-widget.js" defer></script>
 </body>
 </html>

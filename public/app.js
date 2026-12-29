@@ -48,6 +48,8 @@
     lessonBadge: document.getElementById('lesson-badge'),
     lessonTitle: document.getElementById('lesson-title'),
     lessonDuration: document.getElementById('lesson-duration'),
+    lessonLangSelect: document.getElementById('lesson-lang-select'),
+    btnListenLesson: document.getElementById('btn-listen-lesson'),
     lessonSummary: document.getElementById('lesson-summary'),
     lessonConcept: document.getElementById('lesson-concept'),
     lessonExampleTitle: document.getElementById('lesson-example-title'),
@@ -604,6 +606,43 @@
   els.btnTimerStart.addEventListener('click', startTimer);
   els.btnTimerPause.addEventListener('click', pauseTimer);
   els.btnTimerReset.addEventListener('click', syncTimerDurationToLesson);
+
+  if (els.btnListenLesson) {
+    els.btnListenLesson.addEventListener('click', async () => {
+      const lesson = getActiveLesson();
+      if (!lesson) return;
+      const lang = els.lessonLangSelect?.value || 'en-IN';
+      let text = `${lesson.title}. ${lesson.summary} ${lesson.concept}`;
+      els.btnListenLesson.disabled = true;
+      els.btnListenLesson.textContent = 'Preparing audio...';
+      try {
+        if (lang !== 'en-IN') {
+          const tr = await api('/api/sarvam/translate', {
+            method: 'POST',
+            body: JSON.stringify({ input: text.slice(0, 700), sourceLanguageCode: 'en-IN', targetLanguageCode: lang })
+          });
+          if (tr.translatedText) text = tr.translatedText;
+        }
+        const tts = await api('/api/sarvam/tts', {
+          method: 'POST',
+          body: JSON.stringify({ text: text.slice(0, 900), languageCode: lang, speaker: 'simran_en_customer' })
+        });
+        if (tts.audioBase64) {
+          const audio = new Audio(`data:${tts.mimeType || 'audio/wav'};base64,${tts.audioBase64}`);
+          await audio.play();
+          showToast('Playing Bulbul v4 lesson audio');
+        } else if ('speechSynthesis' in window) {
+          window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+          showToast('Playing browser speech preview');
+        }
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        els.btnListenLesson.disabled = false;
+        els.btnListenLesson.textContent = 'Listen (Bulbul v4)';
+      }
+    });
+  }
 
   els.confidenceButtons.forEach((btn) => {
     btn.addEventListener('click', () => {

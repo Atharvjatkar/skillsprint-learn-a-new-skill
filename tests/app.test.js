@@ -249,4 +249,27 @@ describe('SkillSprint HTTP Server & API', () => {
       await new Promise((resolve) => server2.close(resolve));
     }
   });
+
+  it('creates custom skill sprints and exposes Sarvam capabilities', async () => {
+    const createRes = await fetch(`${baseUrl}/api/skills`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: 'PostgreSQL Indexing',
+        category: 'Data & AI',
+        difficulty: 'Intermediate',
+        dailyMinutes: 15,
+        goal: 'Optimize slow queries using B-Tree and GIN indexes'
+      })
+    });
+    assert.equal(createRes.status, 201);
+    const created = await createRes.json();
+    assert.equal(created.skill.lessons.length, 3);
+    assert.equal(created.skill.curriculumProvider, 'built-in');
+
+    const capRes = await fetch(`${baseUrl}/api/sarvam/capabilities`);
+    assert.equal(capRes.status, 200);
+    const cap = await capRes.json();
+    assert.equal(cap.ok, true);
+  });
 });

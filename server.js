@@ -4,6 +4,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const sarvamSuite = require('./sarvam-suite');
 
 const DEFAULT_PORT = Number(process.env.PORT) || 3004;
 const XP_PER_LEVEL = 150;
@@ -1047,13 +1048,13 @@ async function generateSarvamSocraticResponse({ apiKey, skill, lesson, question,
       Authorization: `Bearer ${apiKey}`
     },
     body: JSON.stringify({
-      model: 'sarvam-m',
+      model: 'sarvam-105b-conversations',
       messages: [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: userContent }
       ],
       temperature: 0.4,
-      max_tokens: 320
+      max_tokens: 400
     }),
     signal: AbortSignal.timeout(8000)
   });
@@ -1065,10 +1066,10 @@ async function generateSarvamSocraticResponse({ apiKey, skill, lesson, question,
   const data = await response.json();
   const content =
     data &&
-    data.choices &&
-    data.choices[0] &&
-    data.choices[0].message &&
-    data.choices[0].message.content
+      data.choices &&
+      data.choices[0] &&
+      data.choices[0].message &&
+      data.choices[0].message.content
       ? String(data.choices[0].message.content).trim()
       : '';
 
@@ -1081,6 +1082,114 @@ async function generateSarvamSocraticResponse({ apiKey, skill, lesson, question,
     reply: content,
     takeawayAnchor: (lesson.takeaways && lesson.takeaways[0]) || lesson.summary
   };
+}
+
+async function assessAttemptWithPrism({ apiKey, skill, lesson, attempt }) {
+  if (!apiKey || !String(attempt || '').trim()) return null;
+  try {
+    const res = await sarvamSuite.decide({
+      apiKey,
+      state: `Skill: ${skill.title}, Lesson: ${lesson.title} (${lesson.concept}). Learner attempt: ${String(attempt).slice(0, 600)}`,
+      questions: {
+        conceptual_mastery: {
+          type: 'noul',
+          instructions: 'Does this explanation demonstrate accurate understanding of the core concept?'
+        },
+        next_step: {
+          type: 'choice',
+          instructions: 'Recommended next pedagogical move',
+          criteria: {
+            'Advance Lesson': 'Ready for next concept',
+            'Applied Drill': 'Needs hands-on coding/speaking drill',
+            'Socratic Hint': 'Gently correct a misconception'
+          }
+        },
+        depth_score: {
+          type: 'score',
+          instructions: 'Rate explanation depth 1 to 5',
+          criteria: ['1 - Guess', '2 - Partial', '3 - Solid', '4 - Strong', '5 - Teach-level']
+        }
+      },
+      timeoutMs: 8000
+    });
+    const ans = res?.answers;
+    if (!ans || !ans.next_step) return null;
+    return {
+      provider: 'sarvam-prism',
+      conceptualMastery: (ans.conceptual_mastery?.noul ?? 0.6) >= 0.5,
+      nextStep: ans.next_step.choice,
+      depthScore: Number(ans.depth_score?.score || 3)
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function buildCustomSkillWithAI({ apiKey, title, category, difficulty, goal, dailyMinutes }) {
+  const baseSkill = buildCustomSkill({ title, category, difficulty, goal, dailyMinutes });
+  if (!apiKey) {
+    return { ...baseSkill, curriculumProvider: 'built-in' };
+  }
+  try {
+    const chat = await sarvamSuite.chatCompletion({
+      apiKey,
+      model: 'sarvam-105b-conversations',
+      temperature: 0.35,
+      maxTokens: 2200,
+      timeoutMs: 14000,
+      messages: [
+        {
+          role: 'system',
+          content:
+            'You are SkillSprint Curriculum Architect. Generate a tailored 3-lesson micro-learning sprint as strict JSON: {"goal":"string","lessons":[{"title":"string","summary":"string","concept":"2-3 clear sentences","exampleTitle":"string","exampleCode":"practical snippet or dialogue","takeaways":["t1","t2","t3"],"drillObjective":"string","drillSteps":["s1","s2","s3"],"socraticHints":["h1","h2"]}]}. Return JSON only.'
+        },
+        {
+          role: 'user',
+          content: `Skill: ${title}\nCategory: ${category || 'General'}\nDifficulty: ${difficulty || 'Beginner'}\nDaily minutes: ${dailyMinutes || 15}\nGoal: ${goal || `Learn practical ${title}`}`
+        }
+      ]
+    });
+    const parsed = sarvamSuite.parseJsonFromLLM(chat.content);
+    if (!parsed || !Array.isArray(parsed.lessons) || parsed.lessons.length === 0) {
+      return { ...baseSkill, curriculumProvider: 'built-in' };
+    }
+    const mergedLessons = baseSkill.lessons.map((fallbackLesson, idx) => {
+      const aiL = parsed.lessons[idx];
+      if (!aiL) return fallbackLesson;
+      return {
+        ...fallbackLesson,
+        title: String(aiL.title || fallbackLesson.title).trim(),
+        summary: String(aiL.summary || fallbackLesson.summary).trim(),
+        concept: String(aiL.concept || fallbackLesson.concept).trim(),
+        exampleTitle: String(aiL.exampleTitle || fallbackLesson.exampleTitle).trim(),
+        exampleCode: String(aiL.exampleCode || fallbackLesson.exampleCode).trim(),
+        takeaways:
+          Array.isArray(aiL.takeaways) && aiL.takeaways.length > 0
+            ? aiL.takeaways.map((t) => String(t).trim()).slice(0, 4)
+            : fallbackLesson.takeaways,
+        drill: {
+          ...fallbackLesson.drill,
+          objective: String(aiL.drillObjective || fallbackLesson.drill.objective).trim(),
+          steps:
+            Array.isArray(aiL.drillSteps) && aiL.drillSteps.length > 0
+              ? aiL.drillSteps.map((s) => String(s).trim()).slice(0, 5)
+              : fallbackLesson.drill.steps
+        },
+        socraticHints:
+          Array.isArray(aiL.socraticHints) && aiL.socraticHints.length > 0
+            ? aiL.socraticHints.map((h) => String(h).trim()).slice(0, 3)
+            : fallbackLesson.socraticHints
+      };
+    });
+    return {
+      ...baseSkill,
+      goal: String(parsed.goal || baseSkill.goal).trim(),
+      lessons: mergedLessons,
+      curriculumProvider: 'sarvam-105b-conversations'
+    };
+  } catch {
+    return { ...baseSkill, curriculumProvider: 'built-in' };
+  }
 }
 
 function createStoreManager(dataFile) {
@@ -1158,8 +1267,8 @@ function buildStatePayload(store, apiKey) {
   const overallMastery =
     enrichedSkills.length > 0
       ? Math.round(
-          enrichedSkills.reduce((sum, s) => sum + s.masteryPercent, 0) / enrichedSkills.length
-        )
+        enrichedSkills.reduce((sum, s) => sum + s.masteryPercent, 0) / enrichedSkills.length
+      )
       : 0;
   const levelInfo = calculateLevel(store.profile.xp);
 
@@ -1192,6 +1301,16 @@ function createServer(options = {}) {
       const pathname = decodeURIComponent(reqUrl.pathname);
       const method = (req.method || 'GET').toUpperCase();
 
+      if (
+        await sarvamSuite.handleSarvamRoutes(req, res, pathname, method, {
+          apiKey: sarvamApiKey,
+          appName: 'SkillSprint',
+          appRole: 'Socratic skill tutor and language practice coach',
+        })
+      ) {
+        return;
+      }
+
       if (pathname === '/api/health' && method === 'GET') {
         return sendJson(res, 200, {
           ok: true,
@@ -1220,7 +1339,8 @@ function createServer(options = {}) {
         }
 
         const store = storeManager.load();
-        const newSkill = buildCustomSkill({
+        const newSkill = await buildCustomSkillWithAI({
+          apiKey: sarvamApiKey,
           title,
           category: body.category,
           difficulty: body.difficulty,
@@ -1399,15 +1519,21 @@ function createServer(options = {}) {
         }
 
         let tutorResult;
+        let masteryAssessment = null;
         if (sarvamApiKey) {
           try {
-            tutorResult = await generateSarvamSocraticResponse({
-              apiKey: sarvamApiKey,
-              skill,
-              lesson,
-              question: cleanQuestion,
-              attempt
-            });
+            const [socraticRes, prismRes] = await Promise.all([
+              generateSarvamSocraticResponse({
+                apiKey: sarvamApiKey,
+                skill,
+                lesson,
+                question: cleanQuestion,
+                attempt
+              }),
+              assessAttemptWithPrism({ apiKey: sarvamApiKey, skill, lesson, attempt })
+            ]);
+            tutorResult = socraticRes;
+            masteryAssessment = prismRes;
           } catch {
             tutorResult = buildFallbackSocraticResponse({
               skill,
@@ -1435,6 +1561,7 @@ function createServer(options = {}) {
           attempt: String(attempt || '').trim(),
           reply: tutorResult.reply,
           provider: tutorResult.provider,
+          masteryAssessment,
           createdAt: new Date().toISOString()
         };
 
@@ -1508,9 +1635,11 @@ function createServer(options = {}) {
 }
 
 if (require.main === module) {
+  sarvamSuite.loadDotEnv(path.join(__dirname, '.env'));
+  const port = Number(process.env.PORT) || DEFAULT_PORT;
   const server = createServer();
-  server.listen(DEFAULT_PORT, () => {
-    console.log(`SkillSprint running at http://localhost:${DEFAULT_PORT}`);
+  server.listen(port, () => {
+    console.log(`SkillSprint running at http://localhost:${port}`);
   });
 }
 

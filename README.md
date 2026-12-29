@@ -1,47 +1,71 @@
-# SkillSprint
+# SkillSprint — Daily Micro-Lessons & Socratic Mastery
 
-**Track 4: Learn a New Skill** — *RESOLUTION 04: "Build a tutor or practice app for learning something new."*
+> **Track 4: Learn a New Skill** — *RESOLUTION 04: "Build a tutor or practice app for learning something new."*
 
-SkillSprint is a zero-dependency interactive learning studio built with Node.js v22 and vanilla web technologies. It turns ambitious learning goals into focused daily micro-lessons, timed 15-minute practice drills, mastery checks with XP progression, and Socratic tutor guidance.
+SkillSprint is a zero-dependency interactive learning studio built with Node.js v22 and **Sarvam AI**. It turns any learning ambition into tailored 3-lesson micro-curricula, timed 15-minute practice drills, mastery quizzes with XP & level progression, and a non-spoiling Socratic tutor.
+
+---
+
+## Sarvam AI Deep Integration
+
+| Sarvam Capability | Model / Endpoint | Role in SkillSprint |
+| --- | --- | --- |
+| **Custom Curriculum Architect** | `sarvam-105b` (`/v1/chat/completions`) | Generates tailored 3-lesson micro-sprints (concepts, examples, takeaways, drill steps, hints) for any custom skill created via `+ New` (`POST /api/skills`). |
+| **Socratic Tutor** | `sarvam-105b-conversations` (`/v1/chat/completions`) | Guides learners with hints, mental models, and follow-up questions without spoiling quiz answers (`POST /api/tutor/ask`). |
+| **Learner Mastery Calibrator** | `sarvam-prism` (`/v2/systemone`) | Evaluates learner attempts submitted to the tutor (`conceptual_mastery`, `next_step`, `depth_score`). |
+| **Multilingual Audio Lessons** | `sarvam-translate:v1` & `bulbul:v4-flash` | Translates and reads active micro-lessons aloud in English, Hindi, Tamil, Telugu, Bengali, or Marathi (**Listen (Bulbul v4)**). |
+| **Voice & Copilot Drawer** | `saaras:v4`, `sarvam-105b-conversations` | Embedded **Sarvam AI Studio** drawer (`public/sarvam-widget.js`) for voice practice and quick drills (`/api/sarvam/*`). |
+
+When `SARVAM_API_KEY` is unset or offline, SkillSprint falls back cleanly to its built-in Socratic and curriculum generators.
+
+---
 
 ## Features
 
-- **Preloaded Skill Paths**: Start immediately with curated 3-lesson tracks in **Python Basics**, **Conversational Hindi**, and **UI Design**.
-- **Custom Skill Creator**: Spin up a personalized skill sprint for any topic, difficulty level, and learning goal—automatically structured into micro-lessons, drills, and mastery quizzes.
-- **15-Minute Practice Drill Mode**: Built-in sprint timer (15:00 default with a 1-minute demo mode toggle), step-by-step drill checklists, practice scratchpad, and confidence logging.
-- **Interactive Quiz & Evaluation Engine**: Evaluates both multiple-choice and applied short-answer responses, providing instant rubric feedback and updating skill mastery percentages.
-- **XP, Level & Streak Progression**: Earn XP across quizzes, mastery milestones, and completed practice drills, persisted locally in `data/store.json`.
-- **Socratic Tutor Q&A**: Context-aware tutor panel that guides you with hints, mental models, and follow-up questions rather than spoiling answers. Supports **Sarvam AI** (`SARVAM_API_KEY`) with a rich built-in Socratic curriculum fallback.
+- **Preloaded & AI-Generated Skill Paths**: Includes **Python Basics**, **Conversational Hindi**, and **UI Design**, plus `+ New` to generate custom 3-lesson sprints for any topic.
+- **15-Minute Practice Drill Mode**: Sprint timer (with 1-min demo mode toggle), step checklists, practice notes, and confidence rating.
+- **Interactive Mastery Quiz**: Grades MCQs and applied short answers (`60%+` pass, `80%+` mastery XP bonus).
+- **XP, Levels & Streak Progression**: Persisted locally in `data/store.json`.
+- **Zero External Dependencies**: Pure Node.js v22 built-ins.
 
-## Requirements
-
-- Node.js **v22+** (uses built-in `http`, `fs`, `path`, `crypto`, `node:test`, `node:assert`; zero external npm dependencies).
+---
 
 ## Quick Start
 
 ```bash
-cd 04-learn-a-new-skill
 npm start
 ```
 
-Then open [http://localhost:3004](http://localhost:3004) in your browser.
+Open **http://localhost:3004** in your browser.
 
-### Optional Environment Variables
+### Environment Variables
 
-- `PORT`: Server port (default: `3004`)
-- `SARVAM_API_KEY`: Optional Sarvam AI API key (`https://api.sarvam.ai/v1/chat/completions`, `sarvam-m`) for live LLM Socratic tutor responses. If omitted or unavailable, SkillSprint seamlessly uses its built-in Socratic curriculum tutor.
+| Variable | Default | Description |
+| --- | --- | --- |
+| `PORT` | `3004` | HTTP server port |
+| `SARVAM_API_KEY` | *(unset)* | Enables Sarvam 105B, Prism, Translate & Bulbul v4 (also auto-loaded from `.env`). |
+
+---
+
+## 2-Minute Demo Walkthrough
+
+1. **Generate a Custom AI Skill**: Click **+ New**, enter e.g. `SQL Joins` (`Data & AI`, `Intermediate`), and submit **Generate 3-Lesson Sprint** — `sarvam-105b` builds a tailored 3-lesson curriculum.
+2. **Listen in Any Language**: In **1. Micro-Lesson**, select `Hindi` or `English` and click **Listen (Bulbul v4)** to hear the lesson concept narrated.
+3. **Complete a Practice Drill**: Switch to **2. 15-Min Drill**, toggle **1-min demo timer**, write practice notes, and click **Complete & Log Drill (+XP)**.
+4. **Ask the Socratic Tutor**: On the right rail, enter an attempt and question — `sarvam-105b-conversations` responds with a Socratic nudge while `sarvam-prism` assesses mastery depth.
+5. **Pass Mastery Check**: Switch to **3. Mastery Check** and click **Evaluate Answers** to level up.
+
+---
 
 ## Running Tests
 
 ```bash
 npm test
+# Optional live Sarvam SDK check:
+python sarvam_test.py
 ```
 
-Or directly:
-
-```bash
-node --test
-```
+---
 
 ## Project Structure
 
@@ -49,13 +73,15 @@ node --test
 04-learn-a-new-skill/
 ├── package.json
 ├── README.md
-├── server.js          # HTTP server, REST API, curriculum engine, XP/quiz evaluator, persistence
-├── data/
-│   └── store.json     # Auto-created persistent learner progress & custom skills
+├── server.js                 # HTTP server, curriculum/XP/quiz engine, Sarvam AI + fallback
+├── sarvam-suite.js           # Unified Sarvam AI client
+├── sarvam_test.py            # Python SDK live sanity check
+├── .env.example
+├── data/store.json
 ├── public/
-│   ├── index.html     # Interactive learning studio UI
-│   ├── styles.css     # Studio styling & responsive layout
-│   └── app.js         # Client state, drill timer, quiz runner, tutor panel, custom skill modal
-└── tests/
-    └── app.test.js    # API, static assets, quiz evaluation, XP/level, and isolation tests
+│   ├── index.html
+│   ├── styles.css
+│   ├── app.js
+│   └── sarvam-widget.js
+└── tests/app.test.js
 ```
